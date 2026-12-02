@@ -10,6 +10,37 @@ function fixture() {
     return { gm, local, api: createQuickCommands(gm) };
 }
 
+test('language preset upgrades the library without changing existing selections or returning after deletion', () => {
+    const previous = { schema: 1, commands: [{ id: 'dialogue', name: 'Dialogue balance', text: 'Dialogue instruction' }], selections: { one: ['dialogue'] } };
+    const { api, gm, local } = fixture();
+    gm.set(QUICK_COMMANDS_KEY, previous);
+
+    const { commands, selectedIds } = api.snapshot('one');
+    const preset = commands[1];
+    assert.deepEqual(commands.map(command => command.id), ['dialogue', 'ru-actions-en-dialogue']);
+    assert.deepEqual(selectedIds, ['dialogue']);
+    assert.deepEqual(gm.get(QUICK_COMMANDS_KEY), previous);
+
+    api.setSelectedIds('one', ['dialogue', preset.id]);
+    assert.equal(createQuickCommands(gm).active('one').at(-1).text, preset.text);
+    assert.deepEqual(api.active('two'), []);
+    api.remove(preset.id);
+    const backup = exportSuite(createStore(catalog, gm), catalog, local);
+    const targetGm = memory(), target = createStore(catalog, targetGm);
+    applyImport(planSuiteImport(backup, catalog), target, memory());
+    assert.deepEqual(createQuickCommands(gm).list(), previous.commands);
+    assert.deepEqual(createQuickCommands(targetGm).list(), previous.commands);
+});
+
+test('language preset does not duplicate an existing quick command with the same text', () => {
+    const { api, gm } = fixture();
+    const { text } = api.list()[0];
+    const existing = { id: 'existing-language', name: 'My language command', text };
+    gm.set(QUICK_COMMANDS_KEY, { schema: 1, commands: [existing], selections: { one: [existing.id] } });
+    assert.deepEqual(api.list(), [existing]);
+    assert.deepEqual(api.active('one'), [existing]);
+});
+
 test('library CRUD keeps stable selection IDs; editing applies immediately and deleting clears all chats', () => {
     const { api, gm, local } = fixture();
     const first = api.upsert({ name: ' First ', text: ' /cmd First instruction ' });

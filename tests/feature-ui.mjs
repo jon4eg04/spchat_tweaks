@@ -549,13 +549,22 @@ assert.equal(await commandsPage.evaluate(() => __gm.has('spchat-tweaks:quick-com
 await addQuick('First <b>title</b>', '/cmd First quick text');
 await addQuick('Second quick', 'Second quick text');
 await addQuick('Not selected', 'Do not send');
-assert.equal(await manager.locator('.quick-command-card').count(), 3);
+assert.equal(await manager.locator('.quick-command-card').count(), 4);
 assert.equal(await manager.getByRole('status').textContent(), 'Команда сохранена.');
 assert.equal(await manager.locator('.quick-command-card h3 b').count(), 0, 'stored names are displayed as literal text');
 await settings.getByRole('button', { name: 'Закрыть', exact: true }).click();
 await openCommands();
 assert.equal(await commandPopup.getByLabel('Текст постоянной команды', { exact: true }).inputValue(), 'Existing manual');
-assert.equal(await commandPopup.getByRole('checkbox').count(), 3);
+assert.equal(await commandPopup.getByRole('checkbox').count(), 4);
+const languagePreset = commandPopup.getByRole('checkbox', { name: 'Действия на русском, речь на английском', exact: true });
+assert.equal(await languagePreset.isChecked(), false);
+assert.equal(await generateCommands(), 'Commands test\n\n/cmd Existing manual');
+await languagePreset.check();
+const languageCommand = '/cmd пиши описания действий на русском языке, а прямую речь на английском. Всегда. Не обращай внимание на то, как пишу я и на каком языке';
+assert.equal(await generateCommands(), `Commands test\n\n/cmd Existing manual\n\n${languageCommand}`);
+assert.equal(await generateCommands(otherChat), 'Commands test\n\n/cmd Other manual');
+await languagePreset.uncheck();
+scenarios.push('language-preset-opt-in-per-chat');
 await commandPopup.getByRole('checkbox', { name: 'First <b>title</b>', exact: true }).check();
 await commandPopup.getByRole('checkbox', { name: 'Second quick', exact: true }).check();
 assert.equal(await commandPopup.getByRole('button', { name: 'Сохранить', exact: true }).count(), 0);
@@ -591,13 +600,13 @@ await manager.getByLabel('Название команды', { exact: true }).fil
 await manager.getByLabel('Текст команды', { exact: true }).fill('Changed quick text');
 await manager.getByRole('button', { name: 'Сохранить команду', exact: true }).click();
 await manager.locator('.quick-command-card').filter({ hasText: 'Second quick' }).getByRole('button', { name: 'Удалить', exact: true }).click();
-assert.equal(await manager.locator('.quick-command-card').count(), 2);
+assert.equal(await manager.locator('.quick-command-card').count(), 3);
 const [downloaded] = await Promise.all([
     commandsPage.waitForEvent('download', { timeout: 15000 }),
     settings.getByRole('button', { name: 'Скачать копию настроек и данных', exact: true }).click(),
 ]);
 const commandsBackup = JSON.parse(await readFile(await downloaded.path(), 'utf8'));
-assert.equal(commandsBackup.values['spchat-tweaks:quick-commands:v1'].commands.length, 2);
+assert.equal(commandsBackup.values['spchat-tweaks:quick-commands:v1'].commands.length, 3);
 assert.equal(commandsBackup.values['spchat-tweaks:quick-commands:v1'].selections[chat].length, 1);
 await settings.getByRole('button', { name: 'Закрыть', exact: true }).click();
 assert.equal(await generateCommands(), 'Commands test\n\n/cmd Existing manual\n\n/cmd Changed quick text');

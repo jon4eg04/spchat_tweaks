@@ -6,7 +6,7 @@ One automatically updated Tampermonkey script containing the user's 11 original 
 
 ## Current implementation
 
-- Version 1.0.15. Public source and installation files in this repository.
+- Version 1.0.16. Public source and installation files in this repository.
 - User requested no personal-name attribution anywhere in published files. The author header is omitted, AGENTS.md forbids future personal-name attribution, and public-file checks reject author headers.
 - Added hide-models, based on the user's Hide selected model blocks v1.1: hides Qwen3 235B 2507 and Codex 24B, handles dynamically inserted paragraphs and text changes, and restores a hidden row if the site reuses it for another model. Independently toggled and enabled by default on upgrade.
 - The additional legacy hider is optional in ZIP migration. Original eleven-script backups are still complete; no repeated import is needed for already-migrated users.
@@ -42,7 +42,7 @@ One automatically updated Tampermonkey script containing the user's 11 original 
 
 ## Next steps
 
-The user updates the combined script to 1.0.15 and reloads SpicyChat. Verify the chat export in the real account after updating. Local and CI browser checks use synthetic site handlers.
+The user updates the combined script to 1.0.16 and reloads SpicyChat. The new language quick command can be enabled for individual chats. Local and CI browser checks use synthetic site handlers.
 
 ## Full original-source audit (1.0.5)
 
@@ -116,3 +116,7 @@ The user updates the combined script to 1.0.15 and reloads SpicyChat. Verify the
 ## Chat export pagination fix (1.0.15)
 
 - SpicyChat reported over 1,000 messages for a dialogue whose history returned 521. Export uses the history API's short or empty page to determine completion. The animated progress bar displays the number of collected messages until download starts. Tests cover an inflated total, overlapping pages, and a genuine API error.
+
+## Language quick command (1.0.16)
+
+- The quick-command library adds **Действия на русском, речь на английском** unchecked for every chat. It preserves existing selections and reuses any command with the same text. The library still uses schema 1 with an optional initialization flag that is saved on the next edit and preserved in backups. Opening an untouched library does not create a stored record, so import skip-existing behavior remains intact.
