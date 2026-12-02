@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         SpicyChat Tools
 // @namespace    https://github.com/jon4eg04/spchat_tweaks
-// @version      1.0.15
+// @version      1.0.16
 // @description  Единый комплект из 12 функций SpicyChat с локальными настройками и переносом старых данных.
 // @homepageURL  https://github.com/jon4eg04/spchat_tweaks
 // @supportURL   https://github.com/jon4eg04/spchat_tweaks/issues
@@ -26,7 +26,7 @@
 (function () {
 'use strict';
 
-const SUITE_VERSION = "1.0.15";
+const SUITE_VERSION = "1.0.16";
 
 const MODULE_CATALOG = [
   {
@@ -332,6 +332,12 @@ async function readZip(bytes) {
 const QUICK_COMMANDS_KEY = 'spchat-tweaks:quick-commands:v1';
 const MANUAL_COMMANDS_KEY = 'tm-sc-per-chat-persistent-command-v1';
 
+const LANGUAGE_PRESET = {
+    id: 'ru-actions-en-dialogue',
+    name: 'Действия на русском, речь на английском',
+    text: 'пиши описания действий на русском языке, а прямую речь на английском. Всегда. Не обращай внимание на то, как пишу я и на каком языке',
+};
+
 function commandText(value) {
     return typeof value === 'string' ? value.trim().replace(/^\/cmd(?:\s+|$)/i, '').trim() : '';
 }
@@ -359,12 +365,25 @@ function validateQuickCommands(raw) {
         const known = [...new Set(ids)].filter(id => seen.has(id));
         if (known.length) selections[conversation] = known;
     }
-    return { schema: 1, commands, selections };
+    return {
+        schema: 1, commands, selections,
+        ...(raw.languagePresetInitialized === true ? { languagePresetInitialized: true } : {}),
+    };
 }
 
 function createQuickCommands(gm) {
     const listeners = new Set();
-    const read = () => validateQuickCommands(gm.get(QUICK_COMMANDS_KEY, { schema: 1, commands: [], selections: {} }));
+    const read = () => {
+        const data = validateQuickCommands(gm.get(QUICK_COMMANDS_KEY, { schema: 1, commands: [], selections: {} }));
+        if (!data.languagePresetInitialized) {
+            if (!data.commands.some(command => command.id === LANGUAGE_PRESET.id || command.text === LANGUAGE_PRESET.text)) {
+                data.commands.push({ ...LANGUAGE_PRESET });
+            }
+            // Persist with the next library write so opening the panel does not block a backup import.
+            data.languagePresetInitialized = true;
+        }
+        return data;
+    };
     const emit = () => {
         for (const listener of listeners) {
             try { listener(); } catch (error) { console.warn('[Quick Commands] Не удалось обновить интерфейс.', error); }
